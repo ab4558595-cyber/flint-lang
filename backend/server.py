@@ -30,8 +30,8 @@ from auth import (
     public_user,
     get_current_user,
 )
-from interpreter import generate_python_code
-from sandbox import run_user_code
+from interpreter import generate_code
+from sandbox import run_code
 from examples import EXAMPLES
 
 logging.basicConfig(
@@ -55,6 +55,7 @@ def program_public(doc: dict, include_owner: bool = False) -> dict:
         "id": doc["id"],
         "title": doc.get("title", "Untitled program"),
         "english_source": doc.get("english_source", ""),
+        "language": doc.get("language", "python"),
         "last_code": doc.get("last_code", ""),
         "last_output": doc.get("last_output", ""),
         "last_stderr": doc.get("last_stderr", ""),
@@ -124,8 +125,12 @@ async def run_flint(payload: RunRequest, current=Depends(get_current_user)):
     if not instruction:
         raise HTTPException(status_code=400, detail="Please enter an instruction to run")
 
+    language = (payload.language or "python").lower()
+    if language not in ("python", "javascript"):
+        language = "python"
+
     try:
-        code = await generate_python_code(instruction)
+        code = await generate_code(instruction, language)
     except Exception as e:  # noqa: BLE001
         logger.exception("Code generation failed")
         raise HTTPException(status_code=502, detail=f"The Flint interpreter could not process that: {e}")
@@ -138,9 +143,10 @@ async def run_flint(payload: RunRequest, current=Depends(get_current_user)):
             "success": False,
             "execution_time_ms": 0,
             "truncated": False,
+            "language": language,
         }
 
-    result = run_user_code(code)
+    result = run_code(code, language)
     return {
         "generated_code": code,
         "stdout": result["stdout"],
@@ -148,6 +154,7 @@ async def run_flint(payload: RunRequest, current=Depends(get_current_user)):
         "success": result["success"],
         "execution_time_ms": result["execution_time_ms"],
         "truncated": result["truncated"],
+        "language": language,
     }
 
 
@@ -169,6 +176,7 @@ async def create_program(payload: ProgramCreate, current=Depends(get_current_use
         "owner_id": current["id"],
         "title": payload.title or "Untitled program",
         "english_source": payload.english_source or "",
+        "language": (payload.language or "python").lower(),
         "last_code": payload.last_code or "",
         "last_output": payload.last_output or "",
         "last_stderr": payload.last_stderr or "",

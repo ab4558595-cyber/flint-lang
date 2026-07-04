@@ -20,6 +20,13 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Sheet,
   SheetContent,
   SheetHeader,
@@ -136,6 +143,7 @@ export default function Workspace() {
   const [saving, setSaving] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [isPublic, setIsPublic] = useState(false);
+  const [language, setLanguage] = useState("python");
 
   const [consoleTab, setConsoleTab] = useState("output");
   const [showPython, setShowPython] = useState(true);
@@ -174,7 +182,7 @@ export default function Workspace() {
     setRunning(true);
     setResult(null);
     try {
-      const { data } = await runApi.run(source);
+      const { data } = await runApi.run(source, language);
       setGeneratedCode(data.generated_code || "");
       setResult(data);
       setConsoleTab(data.success ? "output" : (data.stderr ? "errors" : "output"));
@@ -190,7 +198,7 @@ export default function Workspace() {
     } finally {
       setRunning(false);
     }
-  }, [source, running]);
+  }, [source, running, language]);
 
   const onEditorKeyDown = (e) => {
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
@@ -221,6 +229,7 @@ export default function Workspace() {
       const payload = {
         title: title || "Untitled program",
         english_source: source,
+        language,
         last_code: generatedCode || "",
         last_output: result?.stdout || "",
         last_stderr: result?.stderr || "",
@@ -253,6 +262,7 @@ export default function Workspace() {
       setActiveId(data.id);
       setTitle(data.title);
       setSource(data.english_source || "");
+      setLanguage(data.language || "python");
       setGeneratedCode(data.last_code || "");
       setIsPublic(data.is_public);
       const hasResult = data.last_output || data.last_stderr || data.last_success !== null;
@@ -368,6 +378,7 @@ export default function Workspace() {
     setActiveId(null);
     setTitle(ex.title);
     setSource(ex.english_source);
+    setLanguage("python");
     setGeneratedCode("");
     setResult(null);
     setIsPublic(false);
@@ -504,7 +515,18 @@ export default function Workspace() {
         <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono">
           <FileCode2 className="h-3.5 w-3.5 text-primary" /> {(title || "untitled").toLowerCase().replace(/\s+/g, "-")}.flint
         </div>
-        <span className="text-[11px] text-muted-foreground/70 font-mono">{source.length} chars</span>
+        <div className="flex items-center gap-3">
+          <Select value={language} onValueChange={setLanguage}>
+            <SelectTrigger className="h-7 w-[128px] bg-secondary/50 border-border text-xs" data-testid="language-select">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="python" data-testid="language-option-python">Python</SelectItem>
+              <SelectItem value="javascript" data-testid="language-option-javascript">JavaScript</SelectItem>
+            </SelectContent>
+          </Select>
+          <span className="text-[11px] text-muted-foreground/70 font-mono">{source.length} chars</span>
+        </div>
       </div>
       <Textarea
         ref={textareaRef}
@@ -602,9 +624,9 @@ export default function Workspace() {
   const PythonPane = (
     <div className="flex flex-col h-full editor-surface rounded-lg border border-[rgba(36,52,71,0.7)] overflow-hidden" data-testid="generated-python-panel">
       <div className="flex items-center justify-between px-4 h-10 border-b border-[rgba(36,52,71,0.7)] shrink-0">
-        <span className="text-xs font-medium flex items-center gap-2"><Code2 className="h-4 w-4 text-primary" /> Generated Python</span>
+        <span className="text-xs font-medium flex items-center gap-2"><Code2 className="h-4 w-4 text-primary" /> Generated code</span>
         <div className="flex items-center gap-1">
-          <Badge variant="outline" className="text-[10px] font-mono">python</Badge>
+          <Badge variant="outline" className="text-[10px] font-mono">{language === "javascript" ? "javascript" : "python"}</Badge>
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => copyText(generatedCode, "Code")} data-testid="copy-generated-code">
             <Copy className="h-3.5 w-3.5" />
           </Button>
@@ -616,7 +638,7 @@ export default function Workspace() {
         ) : (
           <div className="text-center px-4 py-12">
             <Code2 className="h-8 w-8 mx-auto text-muted-foreground/40" />
-            <p className="mt-3 text-sm text-muted-foreground">Run a program to see the Python that Flint generates.</p>
+            <p className="mt-3 text-sm text-muted-foreground">Run a program to see the code that Flint generates.</p>
           </div>
         )}
       </div>

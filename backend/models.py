@@ -43,6 +43,7 @@ class AuthResponse(BaseModel):
 # ---------- Interpreter ----------
 class RunRequest(BaseModel):
     instruction: str = Field(min_length=1, max_length=8000)
+    language: str = "python"
 
 
 class RunResponse(BaseModel):
@@ -52,12 +53,14 @@ class RunResponse(BaseModel):
     success: bool
     execution_time_ms: int
     truncated: bool = False
+    language: str = "python"
 
 
 # ---------- Programs ----------
 class ProgramCreate(BaseModel):
     title: str = Field(default="Untitled program", max_length=200)
     english_source: str = Field(default="", max_length=8000)
+    language: str = "python"
     last_code: str = ""
     last_output: str = ""
     last_stderr: str = ""
@@ -67,6 +70,7 @@ class ProgramCreate(BaseModel):
 class ProgramUpdate(BaseModel):
     title: Optional[str] = Field(default=None, max_length=200)
     english_source: Optional[str] = Field(default=None, max_length=8000)
+    language: Optional[str] = None
     last_code: Optional[str] = None
     last_output: Optional[str] = None
     last_stderr: Optional[str] = None

@@ -2,9 +2,9 @@ import React from "react";
 import { cn } from "@/lib/utils";
 
 const KEYWORDS =
-  "def|class|return|if|elif|else|for|while|in|not|and|or|import|from|as|with|try|except|finally|lambda|break|continue|pass|yield|global|nonlocal|is|del|raise|assert|async|await";
+  "def|class|return|if|elif|else|for|while|in|not|and|or|import|from|as|with|try|except|finally|lambda|break|continue|pass|yield|global|nonlocal|is|del|raise|assert|async|await|function|const|let|var|new|typeof|instanceof|void|delete|of|do|switch|case|throw|catch|extends|super|this|true|false|null|undefined|True|False|None";
 const BUILTINS =
-  "print|range|len|str|int|float|list|dict|set|tuple|sum|min|max|sorted|enumerate|zip|map|filter|abs|round|input|open|format|reversed|any|all|type|bool|isinstance|repr|ord|chr|divmod|pow|join|split|append";
+  "print|range|len|str|int|float|list|dict|set|tuple|sum|min|max|sorted|enumerate|zip|map|filter|abs|round|input|open|format|reversed|any|all|type|bool|isinstance|repr|ord|chr|divmod|pow|join|split|append|console|log|Math|JSON|Array|Object|String|Number|Boolean|Map|Set|parseInt|parseFloat";
 
 function escapeHtml(s) {
   return (s || "")

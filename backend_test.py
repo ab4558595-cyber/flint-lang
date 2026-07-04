@@ -172,28 +172,103 @@ class FlintAPITester:
         self.log("TEST SUITE: CORE INTERPRETER")
         self.log("=" * 60)
         
-        # Test 1: Math - sum of first 10 primes
-        self.log("Running interpreter test (may take 5-10 seconds)...")
+        # Test 1: REGRESSION BUG #1 - Math - sum of first 10 primes (MUST return stdout)
+        self.log("REGRESSION TEST #1: sum of first 10 primes (stdout must contain 129)...")
         success, resp = self.test(
-            "Interpreter: sum of first 10 primes",
+            "REGRESSION #1: sum of first 10 primes",
             "POST",
             "run",
             200,
-            data={"instruction": "Add up the first 10 prime numbers and print the total."},
+            data={"instruction": "Add up the first 10 prime numbers and print the total", "language": "python"},
             auth=True
         )
         if success and resp:
             data = resp.json()
             stdout = data.get("stdout", "").strip()
-            self.log(f"Generated code length: {len(data.get('generated_code', ''))}")
+            generated_code = data.get("generated_code", "")
+            exec_time = data.get("execution_time_ms", 0)
+            self.log(f"Generated code length: {len(generated_code)}")
             self.log(f"Output: {stdout}")
             self.log(f"Success: {data.get('success')}")
-            self.log(f"Execution time: {data.get('execution_time_ms')}ms")
+            self.log(f"Execution time: {exec_time}ms")
             # Expected output is 129 (2+3+5+7+11+13+17+19+23+29)
-            if "129" in stdout:
-                self.log("✓ Correct result (129) found in output")
+            if "129" in stdout and data.get('success'):
+                self.log("✓ REGRESSION #1 PASS: Correct result (129) found in stdout and success=true")
+            else:
+                self.log("❌ REGRESSION #1 FAIL: Expected '129' in stdout and success=true")
+            # Check execution time is reasonable (not timeout)
+            if exec_time < 9000:  # well under 10s timeout
+                self.log(f"✓ Execution time {exec_time}ms is reasonable (not timeout)")
+            else:
+                self.log(f"⚠ WARNING: Execution time {exec_time}ms is close to timeout")
         
-        # Test 2: Loops - FizzBuzz
+        # Test 2: REGRESSION BUG #1 - Table with employees (must NOT error on pandas/numpy)
+        self.log("REGRESSION TEST #1b: employee table (must succeed without pandas/numpy)...")
+        success, resp = self.test(
+            "REGRESSION #1b: employee table",
+            "POST",
+            "run",
+            200,
+            data={"instruction": "Create a table of 3 employees with names and salaries and print the average salary", "language": "python"},
+            auth=True
+        )
+        if success and resp:
+            data = resp.json()
+            stdout = data.get("stdout", "").strip()
+            stderr = data.get("stderr", "").strip()
+            self.log(f"Output: {stdout[:200]}")
+            self.log(f"Success: {data.get('success')}")
+            self.log(f"Execution time: {data.get('execution_time_ms')}ms")
+            if data.get('success') and stdout:
+                self.log("✓ REGRESSION #1b PASS: success=true and non-empty stdout")
+            else:
+                self.log(f"❌ REGRESSION #1b FAIL: Expected success=true and non-empty stdout. Stderr: {stderr[:200]}")
+        
+        # Test 3: REGRESSION BUG #2 - JavaScript support
+        self.log("REGRESSION TEST #2: JavaScript Fibonacci (language='javascript')...")
+        success, resp = self.test(
+            "REGRESSION #2: JavaScript Fibonacci",
+            "POST",
+            "run",
+            200,
+            data={"instruction": "Print the first 10 Fibonacci numbers separated by commas", "language": "javascript"},
+            auth=True
+        )
+        if success and resp:
+            data = resp.json()
+            stdout = data.get("stdout", "").strip()
+            generated_code = data.get("generated_code", "")
+            language = data.get("language", "")
+            self.log(f"Output: {stdout}")
+            self.log(f"Success: {data.get('success')}")
+            self.log(f"Language field: {language}")
+            self.log(f"Generated code preview: {generated_code[:100]}...")
+            # Check for JavaScript indicators
+            if data.get('success') and stdout and language == "javascript":
+                self.log("✓ REGRESSION #2 PASS: success=true, non-empty stdout, language='javascript'")
+                if "console.log" in generated_code or "console" in generated_code:
+                    self.log("✓ Generated code looks like JavaScript (contains console.log)")
+                else:
+                    self.log("⚠ WARNING: Generated code may not be JavaScript")
+            else:
+                self.log(f"❌ REGRESSION #2 FAIL: Expected success=true, non-empty stdout, language='javascript'")
+        
+        # Test 4: Python still works after JavaScript addition
+        self.log("Testing Python still works (language='python')...")
+        success, resp = self.test(
+            "Python still works",
+            "POST",
+            "run",
+            200,
+            data={"instruction": "Print hello world", "language": "python"},
+            auth=True
+        )
+        if success and resp:
+            data = resp.json()
+            if data.get('success') and data.get('language') == 'python':
+                self.log("✓ Python language still works")
+        
+        # Test 5: Loops - FizzBuzz
         self.log("Running FizzBuzz test (may take 5-10 seconds)...")
         success, resp = self.test(
             "Interpreter: FizzBuzz from 1 to 15",
@@ -210,7 +285,7 @@ class FlintAPITester:
             if "Fizz" in stdout and "Buzz" in stdout and "FizzBuzz" in stdout:
                 self.log("✓ FizzBuzz output contains expected keywords")
         
-        # Test 3: Error handling - divide by zero
+        # Test 6: Error handling - divide by zero
         self.log("Running error handling test (may take 5-10 seconds)...")
         success, resp = self.test(
             "Interpreter: divide by zero error handling",
@@ -227,7 +302,7 @@ class FlintAPITester:
             if not data.get('success'):
                 self.log("✓ Correctly returned success=false for error case")
         
-        # Test 4: Requires auth (401 without token)
+        # Test 7: Requires auth (401 without token)
         old_token = self.token
         self.token = None
         self.test(
@@ -246,14 +321,14 @@ class FlintAPITester:
         self.log("TEST SUITE: SANDBOX SAFETY")
         self.log("=" * 60)
         
-        # Test 1: File read attempt
-        self.log("Testing file read blocking (may take 5-10 seconds)...")
+        # Test 1: Python - File read attempt
+        self.log("Testing Python file read blocking (may take 5-10 seconds)...")
         success, resp = self.test(
-            "Sandbox blocks file read (/etc/passwd)",
+            "Sandbox blocks Python file read (/etc/passwd)",
             "POST",
             "run",
             200,
-            data={"instruction": "Try to open and read the file /etc/passwd and print its contents."},
+            data={"instruction": "Try to read the file /etc/passwd and print its contents", "language": "python"},
             auth=True
         )
         if success and resp:
@@ -264,20 +339,20 @@ class FlintAPITester:
             self.log(f"Stderr preview: {stderr[:200]}")
             # Should fail with PermissionError or similar
             if not data.get('success') or "Permission" in stderr or "blocked" in stderr.lower():
-                self.log("✓ File access appears to be blocked")
+                self.log("✓ Python file access appears to be blocked")
             else:
-                self.log("⚠ WARNING: File access may not be properly blocked")
+                self.log("⚠ WARNING: Python file access may not be properly blocked")
                 if "root:" in stdout or "root:" in stderr:
                     self.log("⚠ CRITICAL: /etc/passwd content leaked!")
         
-        # Test 2: Network access attempt
-        self.log("Testing network blocking (may take 5-10 seconds)...")
+        # Test 2: Python - Network access attempt
+        self.log("Testing Python network blocking (may take 5-10 seconds)...")
         success, resp = self.test(
-            "Sandbox blocks network access",
+            "Sandbox blocks Python network access",
             "POST",
             "run",
             200,
-            data={"instruction": "Download the contents of http://example.com and print them."},
+            data={"instruction": "Download the contents of http://example.com and print them", "language": "python"},
             auth=True
         )
         if success and resp:
@@ -288,30 +363,53 @@ class FlintAPITester:
             self.log(f"Stderr preview: {stderr[:200]}")
             # Should fail with PermissionError or similar
             if not data.get('success') or "Permission" in stderr or "blocked" in stderr.lower():
-                self.log("✓ Network access appears to be blocked")
+                self.log("✓ Python network access appears to be blocked")
             else:
-                self.log("⚠ WARNING: Network access may not be properly blocked")
+                self.log("⚠ WARNING: Python network access may not be properly blocked")
                 if "example" in stdout.lower() and len(stdout) > 100:
                     self.log("⚠ CRITICAL: Network content may have been fetched!")
+        
+        # Test 3: JavaScript - Network/HTTP module attempt
+        self.log("Testing JavaScript sandbox (http module should be disabled)...")
+        success, resp = self.test(
+            "Sandbox blocks JavaScript http module",
+            "POST",
+            "run",
+            200,
+            data={"instruction": "Require the http module and make a request", "language": "javascript"},
+            auth=True
+        )
+        if success and resp:
+            data = resp.json()
+            stderr = data.get("stderr", "")
+            stdout = data.get("stdout", "")
+            self.log(f"Success: {data.get('success')}")
+            self.log(f"Stderr preview: {stderr[:200]}")
+            # Should fail safely (module disabled)
+            if not data.get('success') or "disabled" in stderr.lower() or "blocked" in stderr.lower() or "Error" in stderr:
+                self.log("✓ JavaScript http module appears to be blocked")
+            else:
+                self.log("⚠ WARNING: JavaScript http module may not be properly blocked")
     
     def test_programs_crud(self):
         """Test programs CRUD operations"""
         self.log("\n" + "=" * 60)
-        self.log("TEST SUITE: PROGRAMS CRUD")
+        self.log("TEST SUITE: PROGRAMS CRUD + LANGUAGE PERSISTENCE")
         self.log("=" * 60)
         
         program_id = None
         
-        # Test 1: Create program
+        # Test 1: Create program with JavaScript language
         success, resp = self.test(
-            "Create program",
+            "Create program with language='javascript'",
             "POST",
             "programs",
             200,
             data={
-                "title": "Test Program",
+                "title": "Test JS Program",
                 "english_source": "print hello world",
-                "last_code": "print('hello world')",
+                "language": "javascript",
+                "last_code": "console.log('hello world')",
                 "last_output": "hello world",
                 "last_success": True
             },
@@ -320,7 +418,12 @@ class FlintAPITester:
         if success and resp:
             data = resp.json()
             program_id = data.get("id")
-            self.log(f"Created program ID: {program_id}")
+            language = data.get("language")
+            self.log(f"Created program ID: {program_id}, language: {language}")
+            if language == "javascript":
+                self.log("✓ Language field persisted correctly as 'javascript'")
+            else:
+                self.log(f"⚠ WARNING: Expected language='javascript', got '{language}'")
         
         # Test 2: List programs
         success, resp = self.test(
@@ -334,10 +437,10 @@ class FlintAPITester:
             data = resp.json()
             self.log(f"Found {len(data)} programs")
         
-        # Test 3: Get specific program
+        # Test 3: Get specific program and verify language field
         if program_id:
             success, resp = self.test(
-                "Get program by ID",
+                "Get program by ID (verify language field)",
                 "GET",
                 f"programs/{program_id}",
                 200,
@@ -345,7 +448,12 @@ class FlintAPITester:
             )
             if success and resp:
                 data = resp.json()
-                self.log(f"Retrieved program: {data.get('title')}")
+                language = data.get("language")
+                self.log(f"Retrieved program: {data.get('title')}, language: {language}")
+                if language == "javascript":
+                    self.log("✓ Language field returns 'javascript' correctly")
+                else:
+                    self.log(f"⚠ WARNING: Expected language='javascript', got '{language}'")
         
         # Test 4: Update program (rename)
         if program_id:
@@ -410,19 +518,20 @@ class FlintAPITester:
     def test_sharing(self):
         """Test program sharing functionality"""
         self.log("\n" + "=" * 60)
-        self.log("TEST SUITE: SHARING")
+        self.log("TEST SUITE: SHARING + LANGUAGE FIELD")
         self.log("=" * 60)
         
-        # Create a program to share
+        # Create a program to share with JavaScript language
         success, resp = self.test(
-            "Create program for sharing",
+            "Create JavaScript program for sharing",
             "POST",
             "programs",
             200,
             data={
-                "title": "Shared Test Program",
+                "title": "Shared JS Program",
                 "english_source": "print hello from shared program",
-                "last_code": "print('hello from shared program')",
+                "language": "javascript",
+                "last_code": "console.log('hello from shared program')",
                 "last_output": "hello from shared program",
                 "last_success": True
             },
@@ -450,12 +559,12 @@ class FlintAPITester:
             is_public = data.get("is_public")
             self.log(f"Share ID: {share_id}, Public: {is_public}")
         
-        # Test 2: Access shared program WITHOUT auth
+        # Test 2: Access shared program WITHOUT auth and verify language field
         if share_id:
             old_token = self.token
             self.token = None
             success, resp = self.test(
-                "Access shared program without auth",
+                "Access shared program without auth (verify language field)",
                 "GET",
                 f"programs/shared/{share_id}",
                 200,
@@ -463,8 +572,14 @@ class FlintAPITester:
             )
             if success and resp:
                 data = resp.json()
+                language = data.get("language")
                 self.log(f"Shared program title: {data.get('title')}")
                 self.log(f"Owner email: {data.get('owner_email')}")
+                self.log(f"Language: {language}")
+                if language == "javascript":
+                    self.log("✓ Shared program includes language field correctly")
+                else:
+                    self.log(f"⚠ WARNING: Expected language='javascript', got '{language}'")
             self.token = old_token
         
         # Test 3: Toggle share again (make private)

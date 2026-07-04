@@ -31,7 +31,7 @@ const PRO_FEATURES = [
 
 const FAQ = [
   { q: "Is this a real charge?", a: "This is a demo billing experience. Subscribing instantly upgrades your plan in-app for demonstration purposes — no card is charged." },
-  { q: "What language does Flint run?", a: "You write in plain English. Flint's AI interpreter (Claude Sonnet 4.5) translates it into Python and runs it in a secure sandbox." },
+  { q: "What language does Flint run?", a: "You write in plain English. Flint's AI interpreter translates it into Python or JavaScript and runs it in a secure sandbox." },
   { q: "Can I cancel anytime?", a: "Yes. You can switch back to the Free plan at any moment from this page or your account settings." },
 ];
 

@@ -22,7 +22,7 @@ export const authApi = {
 };
 
 export const runApi = {
-  run: (instruction) => client.post("/run", { instruction }),
+  run: (instruction, language = "python") => client.post("/run", { instruction, language }),
 };
 
 export const examplesApi = {

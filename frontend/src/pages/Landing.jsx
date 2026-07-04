@@ -24,7 +24,7 @@ const FEATURES = [
   { icon: Terminal, title: "Real output console", desc: "See exactly what your program prints, inspect the generated Python, and catch errors clearly." },
   { icon: Save, title: "Saved programs", desc: "Keep a history of everything you write. Reopen, rename, and re-run in a click." },
   { icon: Share2, title: "Share & export", desc: "Publish a program to a public link or export it to a file to share with anyone." },
-  { icon: Zap, title: "Instant runs", desc: "From English to output in seconds — powered by Claude Sonnet 4.5." },
+  { icon: Zap, title: "Instant runs", desc: "From English to output in seconds — write, run, and see printed results right away." },
 ];
 
 const DEMO_CODE = `nums = [12, 7, 22, 5, 18, 30, 9]
@@ -47,7 +47,7 @@ export default function Landing() {
               transition={{ duration: 0.5 }}
             >
               <Badge variant="outline" className="mb-5 gap-1.5 border-primary/30 bg-primary/10 text-primary">
-                <Sparkles className="h-3.5 w-3.5" /> Powered by Claude Sonnet 4.5
+                <Sparkles className="h-3.5 w-3.5" /> The English programming language
               </Badge>
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.05]">
                 Write code in
