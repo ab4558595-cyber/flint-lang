@@ -1,30 +1,26 @@
 [
   {
-    "content": "Phase 1: Core POC (Claude English->Python + safe sandbox exec)",
+    "content": "Live preview: add App Preview iframe for ALL languages (Python/JS output + Web)",
     "status": "completed"
   },
   {
-    "content": "Phase 2: Build full app (backend + dark IDE frontend, auth, pricing, history, share/export)",
+    "content": "Web App mode: interpreter generates self-contained HTML rendered live",
     "status": "completed"
   },
   {
-    "content": "Phase 2: End-to-end testing via testing_agent_v3",
+    "content": "Export generated app as runnable file (.html/.py/.js)",
     "status": "completed"
   },
   {
-    "content": "Bugfix: Output not showing / 12s timeout (stdin=DEVNULL, stdlib-only prompt, 10s timeout)",
+    "content": "Remove 'Made with Emergent' badge (+ hide any injected badge, de-brand meta)",
     "status": "completed"
   },
   {
-    "content": "Bugfix: Add multi-language support (Python + JavaScript via Node) with language selector",
+    "content": "Codebase download / disconnect-from-Emergent guidance (support_agent)",
     "status": "completed"
   },
   {
-    "content": "Bugfix: Remove all 'Powered by Claude' branding from UI",
-    "status": "completed"
-  },
-  {
-    "content": "Bugfix: Re-test via testing_agent_v3 and verify",
+    "content": "Verify all via testing_agent_v3",
     "status": "completed"
   }
 ]
