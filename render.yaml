@@ -8,4 +8,16 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.7
+      - key: MONGO_URL
+        value: mongodb://localhost:27017/flint
+      - key: DB_NAME
+        value: flint
+      - key: JWT_SECRET
+        value: flint-super-secret-change-in-prod-8f3a9c2e
+      - key: EMERGENT_LLM_KEY
+        value: sk-emergent-8858bB28971D921E0E
+      - key: CORS_ORIGINS
+        value: https://nive-flint-interpreter.netlify.app
+      - key: PYTHONUNBUFFERED
+        value: "1"
     autoDeploy: true
