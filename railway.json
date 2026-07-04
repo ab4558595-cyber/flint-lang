@@ -1,0 +1,14 @@
+{
+  "name": "flint-backend",
+  "builder": "dockerfile",
+  "env": {
+    "MONGO_URL": "mongodb://localhost:27017/flint",
+    "DB_NAME": "flint",
+    "JWT_SECRET": "flint-super-secret-change-in-prod-8f3a9c2e",
+    "EMERGENT_LLM_KEY": "sk-emergent-8858bB28971D921E0E",
+    "CORS_ORIGINS": "https://nive-flint-interpreter.netlify.app",
+    "PYTHONUNBUFFERED": "1"
+  },
+  "buildCommand": "cd backend && pip install -r requirements.txt",
+  "startCommand": "cd backend && uvicorn server:app --host 0.0.0.0 --port 8000"
+}
