@@ -4,23 +4,27 @@
     "status": "completed"
   },
   {
-    "content": "Phase 2: Get design guidelines from design_agent",
+    "content": "Phase 2: Build full app (backend + dark IDE frontend, auth, pricing, history, share/export)",
     "status": "completed"
   },
   {
-    "content": "Phase 2: Build hardened sandbox module (audit hooks: block network/process/file writes)",
+    "content": "Phase 2: End-to-end testing via testing_agent_v3",
     "status": "completed"
   },
   {
-    "content": "Phase 2: Build backend (auth JWT, /api/run interpreter, programs CRUD, examples, billing sim, sharing)",
+    "content": "Bugfix: Output not showing / 12s timeout (stdin=DEVNULL, stdlib-only prompt, 10s timeout)",
     "status": "completed"
   },
   {
-    "content": "Phase 2: Build frontend (dark IDE, landing, auth, editor+console, history, pricing, share/export)",
+    "content": "Bugfix: Add multi-language support (Python + JavaScript via Node) with language selector",
     "status": "completed"
   },
   {
-    "content": "Phase 2: End-to-end testing via testing_agent_v3 and fix all bugs",
-    "status": "in_progress"
+    "content": "Bugfix: Remove all 'Powered by Claude' branding from UI",
+    "status": "completed"
+  },
+  {
+    "content": "Bugfix: Re-test via testing_agent_v3 and verify",
+    "status": "completed"
   }
 ]
