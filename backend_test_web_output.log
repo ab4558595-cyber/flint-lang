@@ -1,0 +1,216 @@
+[08:41:44] INFO: ============================================================
+[08:41:44] INFO: FLINT BACKEND API TEST SUITE
+[08:41:44] INFO: ============================================================
+[08:41:44] INFO: 
+============================================================
+[08:41:44] INFO: TEST SUITE: AUTHENTICATION
+[08:41:44] INFO: ============================================================
+[08:41:44] INFO: Test #1: Login with demo account
+[08:41:44] PASS: ✅ PASS - Status: 200
+[08:41:44] INFO: Token obtained: eyJhbGciOiJIUzI1NiIs...
+[08:41:44] INFO: Test #2: Login with wrong password returns 401
+[08:41:45] PASS: ✅ PASS - Status: 401
+[08:41:45] INFO: Test #3: Register new user
+[08:41:45] FAIL: ❌ FAIL - Expected 200, got 422 - {'detail': [{'type': 'value_error', 'loc': ['body', 'email'], 'msg': 'value is not a valid email address: The part after the @-sign is a special-use or reserved name that cannot be used with email.', 'input': 'test_2f96cd95@flint.test', 'ctx': {'reason': 'The part after the @-sign is a special-use or reserved name that cannot be used with email.'}}]}
+[08:41:45] INFO: Test #4: GET /auth/me with Bearer token
+[08:41:45] PASS: ✅ PASS - Status: 200
+[08:41:45] INFO: Test #5: GET /auth/me without token returns 401
+[08:41:45] PASS: ✅ PASS - Status: 401
+[08:41:45] INFO: 
+============================================================
+[08:41:45] INFO: TEST SUITE: CORE INTERPRETER
+[08:41:45] INFO: ============================================================
+[08:41:45] INFO: NEW FEATURE TEST: Web App mode (language='web')...
+[08:41:45] INFO: ⚠ NOTE: Web generation can take 15-30 seconds, waiting generously...
+[08:41:45] INFO: Test #6: NEW: Web App mode generates HTML
+[08:41:51] PASS: ✅ PASS - Status: 200
+[08:41:51] INFO: Language field: web
+[08:41:51] INFO: Generated code length: 1370
+[08:41:51] INFO: Preview HTML length: 1370
+[08:41:51] INFO: Success: True
+[08:41:51] INFO: Stdout: App rendered in the Preview tab.
+[08:41:51] INFO: ✓ Language field is 'web'
+[08:41:51] INFO: ✓ Generated code contains HTML
+[08:41:51] INFO: ✓ preview_html equals generated_code
+[08:41:51] INFO: ✓ success=true
+[08:41:51] INFO: ✅ WEB APP MODE TEST PASSED (4/4 checks)
+[08:41:51] INFO: REGRESSION TEST #1: sum of first 10 primes (stdout must contain 129)...
+[08:41:51] INFO: Test #7: REGRESSION #1: sum of first 10 primes
+[08:41:54] PASS: ✅ PASS - Status: 200
+[08:41:54] INFO: Generated code length: 436
+[08:41:54] INFO: Output: The first 10 prime numbers are: [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]
+Their sum is: 129
+[08:41:54] INFO: Success: True
+[08:41:54] INFO: Execution time: 39ms
+[08:41:54] INFO: ✓ REGRESSION #1 PASS: Correct result (129) found in stdout and success=true
+[08:41:54] INFO: ✓ Execution time 39ms is reasonable (not timeout)
+[08:41:54] INFO: REGRESSION TEST #1b: employee table (must succeed without pandas/numpy)...
+[08:41:54] INFO: Test #8: REGRESSION #1b: employee table
+[08:41:57] PASS: ✅ PASS - Status: 200
+[08:41:57] INFO: Output: Employee Table:
+----------------------------------------
+Name                          Salary
+----------------------------------------
+Alice Johnson        $        75,000
+Bob Smith            $      
+[08:41:57] INFO: Success: True
+[08:41:57] INFO: Execution time: 38ms
+[08:41:57] INFO: ✓ REGRESSION #1b PASS: success=true and non-empty stdout
+[08:41:57] INFO: REGRESSION TEST #2: JavaScript Fibonacci (language='javascript')...
+[08:41:57] INFO: Test #9: REGRESSION #2: JavaScript Fibonacci
+[08:42:00] PASS: ✅ PASS - Status: 200
+[08:42:00] INFO: Output: 0, 1, 1, 2, 3, 5, 8, 13, 21, 34
+[08:42:00] INFO: Success: True
+[08:42:00] INFO: Language field: javascript
+[08:42:00] INFO: Generated code preview: let a = 0, b = 1;
+const fib = [a, b];
+for (let i = 2; i < 10; i++) {
+  const next = a + b;
+  fib.pus...
+[08:42:00] INFO: ✓ REGRESSION #2 PASS: success=true, non-empty stdout, language='javascript'
+[08:42:00] INFO: ✓ Generated code looks like JavaScript (contains console.log)
+[08:42:00] INFO: Testing Python still works (language='python')...
+[08:42:00] INFO: Test #10: Python still works
+[08:42:02] PASS: ✅ PASS - Status: 200
+[08:42:02] INFO: ✓ Python language still works
+[08:42:02] INFO: Running FizzBuzz test (may take 5-10 seconds)...
+[08:42:02] INFO: Test #11: Interpreter: FizzBuzz from 1 to 15
+[08:42:04] PASS: ✅ PASS - Status: 200
+[08:42:04] INFO: Output preview: 1
+2
+Fizz
+4
+Buzz
+Fizz
+7
+8
+Fizz
+Buzz
+11
+Fizz
+13
+14
+FizzBuzz
+...
+[08:42:04] INFO: ✓ FizzBuzz output contains expected keywords
+[08:42:04] INFO: Running error handling test (may take 5-10 seconds)...
+[08:42:04] INFO: Test #12: Interpreter: divide by zero error handling
+[08:42:06] PASS: ✅ PASS - Status: 200
+[08:42:06] INFO: Success flag: True
+[08:42:06] INFO: Stderr: 
+[08:42:06] INFO: Test #13: Interpreter requires auth (401 without token)
+[08:42:06] PASS: ✅ PASS - Status: 401
+[08:42:06] INFO: 
+============================================================
+[08:42:06] INFO: TEST SUITE: SANDBOX SAFETY
+[08:42:06] INFO: ============================================================
+[08:42:06] INFO: Testing Python file read blocking (may take 5-10 seconds)...
+[08:42:06] INFO: Test #14: Sandbox blocks Python file read (/etc/passwd)
+[08:42:08] PASS: ✅ PASS - Status: 200
+[08:42:08] INFO: Success: True
+[08:42:08] INFO: Stderr preview: 
+[08:42:08] INFO: ⚠ WARNING: Python file access may not be properly blocked
+[08:42:08] INFO: Testing Python network blocking (may take 5-10 seconds)...
+[08:42:08] INFO: Test #15: Sandbox blocks Python network access
+[08:42:12] PASS: ✅ PASS - Status: 200
+[08:42:12] INFO: Success: True
+[08:42:12] INFO: Stderr preview: 
+[08:42:12] INFO: ⚠ WARNING: Python network access may not be properly blocked
+[08:42:12] INFO: Testing JavaScript sandbox (http module should be disabled)...
+[08:42:12] INFO: Test #16: Sandbox blocks JavaScript http module
+[08:42:14] PASS: ✅ PASS - Status: 200
+[08:42:14] INFO: Success: True
+[08:42:14] INFO: Stderr preview: 
+[08:42:14] INFO: ⚠ WARNING: JavaScript http module may not be properly blocked
+[08:42:14] INFO: 
+============================================================
+[08:42:14] INFO: TEST SUITE: PROGRAMS CRUD + LANGUAGE PERSISTENCE
+[08:42:14] INFO: ============================================================
+[08:42:14] INFO: Test #17: Create program with language='javascript'
+[08:42:15] PASS: ✅ PASS - Status: 200
+[08:42:15] INFO: Created program ID: ab30f665-8e71-4510-b9ed-ab2c31815b09, language: javascript
+[08:42:15] INFO: ✓ Language field persisted correctly as 'javascript'
+[08:42:15] INFO: Test #18: List programs
+[08:42:15] PASS: ✅ PASS - Status: 200
+[08:42:15] INFO: Found 3 programs
+[08:42:15] INFO: Test #19: Get program by ID (verify language field)
+[08:42:15] PASS: ✅ PASS - Status: 200
+[08:42:15] INFO: Retrieved program: Test JS Program, language: javascript
+[08:42:15] INFO: ✓ Language field returns 'javascript' correctly
+[08:42:15] INFO: Test #20: Update program (rename)
+[08:42:15] PASS: ✅ PASS - Status: 200
+[08:42:15] INFO: Updated title: Renamed Test Program
+[08:42:15] INFO: Test #21: Create second user for isolation test
+[08:42:15] FAIL: ❌ FAIL - Expected 200, got 422 - {'detail': [{'type': 'value_error', 'loc': ['body', 'email'], 'msg': 'value is not a valid email address: The part after the @-sign is a special-use or reserved name that cannot be used with email.', 'input': 'test_5de72164@flint.test', 'ctx': {'reason': 'The part after the @-sign is a special-use or reserved name that cannot be used with email.'}}]}
+[08:42:15] INFO: Test #22: Delete program
+[08:42:15] PASS: ✅ PASS - Status: 200
+[08:42:15] INFO: Deleted: True
+[08:42:15] INFO: Test #23: Verify program deleted (404)
+[08:42:15] PASS: ✅ PASS - Status: 404
+[08:42:15] INFO: 
+============================================================
+[08:42:15] INFO: TEST SUITE: SHARING + LANGUAGE FIELD
+[08:42:15] INFO: ============================================================
+[08:42:15] INFO: Test #24: Create JavaScript program for sharing
+[08:42:15] PASS: ✅ PASS - Status: 200
+[08:42:15] INFO: Test #25: Toggle share (make public)
+[08:42:15] PASS: ✅ PASS - Status: 200
+[08:42:15] INFO: Share ID: d3b4a023f428, Public: True
+[08:42:15] INFO: Test #26: Access shared program without auth (verify language field)
+[08:42:15] PASS: ✅ PASS - Status: 200
+[08:42:15] INFO: Shared program title: Shared JS Program
+[08:42:15] INFO: Owner email: demo@flint.dev
+[08:42:15] INFO: Language: javascript
+[08:42:15] INFO: ✓ Shared program includes language field correctly
+[08:42:15] INFO: Test #27: Toggle share (make private)
+[08:42:15] PASS: ✅ PASS - Status: 200
+[08:42:15] INFO: Public: False
+[08:42:15] INFO: Test #28: Private program returns 404 on shared endpoint
+[08:42:16] PASS: ✅ PASS - Status: 404
+[08:42:16] INFO: Test #29: Cleanup: delete shared test program
+[08:42:16] PASS: ✅ PASS - Status: 200
+[08:42:16] INFO: 
+============================================================
+[08:42:16] INFO: TEST SUITE: BILLING (SIMULATED)
+[08:42:16] INFO: ============================================================
+[08:42:16] INFO: Test #30: Get billing status
+[08:42:16] PASS: ✅ PASS - Status: 200
+[08:42:16] INFO: Current plan: free
+[08:42:16] INFO: Test #31: Subscribe to Pro
+[08:42:16] PASS: ✅ PASS - Status: 200
+[08:42:16] INFO: New plan: pro
+[08:42:16] INFO: Pro since: 2026-07-04T08:42:16.316133+00:00
+[08:42:16] INFO: Test #32: Cancel subscription
+[08:42:16] PASS: ✅ PASS - Status: 200
+[08:42:16] INFO: Plan after cancel: free
+[08:42:16] INFO: 
+============================================================
+[08:42:16] INFO: TEST SUITE: EXAMPLES
+[08:42:16] INFO: ============================================================
+[08:42:16] INFO: Test #33: Get examples list
+[08:42:16] PASS: ✅ PASS - Status: 200
+[08:42:16] INFO: Found 10 examples
+[08:42:16] INFO: ✓ At least 10 examples present
+[08:42:16] INFO:   Example 1: Sum of primes (Math)
+[08:42:16] INFO:   Example 2: FizzBuzz (Loops)
+[08:42:16] INFO:   Example 3: Reverse words (Strings)
+[08:42:16] INFO: 
+============================================================
+[08:42:16] INFO: TEST SUMMARY
+[08:42:16] INFO: ============================================================
+[08:42:16] INFO: Total tests run: 33
+[08:42:16] INFO: Passed: 31
+[08:42:16] INFO: Failed: 2
+[08:42:16] INFO: Success rate: 93.9%
+[08:42:16] INFO: 
+============================================================
+[08:42:16] INFO: FAILED TESTS:
+[08:42:16] INFO: ============================================================
+[08:42:16] INFO: 1. Register new user
+[08:42:16] INFO:    Error: Expected 200, got 422 - {'detail': [{'type': 'value_error', 'loc': ['body', 'email'], 'msg': 'value is not a valid email address: The part after the @-sign is a special-use or reserved name that cannot be used with email.', 'input': 'test_2f96cd95@flint.test', 'ctx': {'reason': 'The part after the @-sign is a special-use or reserved name that cannot be used with email.'}}]}
+[08:42:16] INFO: 2. Create second user for isolation test
+[08:42:16] INFO:    Error: Expected 200, got 422 - {'detail': [{'type': 'value_error', 'loc': ['body', 'email'], 'msg': 'value is not a valid email address: The part after the @-sign is a special-use or reserved name that cannot be used with email.', 'input': 'test_5de72164@flint.test', 'ctx': {'reason': 'The part after the @-sign is a special-use or reserved name that cannot be used with email.'}}]}
+[08:42:16] INFO: 
+============================================================
+[08:42:16] INFO: ❌ 2 TEST(S) FAILED
+[08:42:16] INFO: ============================================================

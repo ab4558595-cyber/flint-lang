@@ -21,10 +21,9 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).parent
 load_dotenv(ROOT / ".env")
 
-from emergentintegrations.llm.chat import LlmChat, UserMessage, TextDelta, StreamDone
+from anthropic import Anthropic
 
 EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY")
-MODEL_PROVIDER = "anthropic"
 MODEL_NAME = "claude-sonnet-4-5-20250929"
 
 SYSTEM_PROMPT = """You are the Flint interpreter. Flint is a programming language where the source code is written in plain English.
@@ -57,20 +56,16 @@ def strip_code_fences(text: str) -> str:
 
 
 async def generate_code(instruction: str) -> str:
-    chat = LlmChat(
-        api_key=EMERGENT_LLM_KEY,
-        session_id=f"poc-{int(time.time()*1000)}",
-        system_message=SYSTEM_PROMPT,
-    ).with_model(MODEL_PROVIDER, MODEL_NAME)
-
-    user_message = UserMessage(text=instruction)
-    chunks = []
-    async for event in chat.stream_message(user_message):
-        if isinstance(event, TextDelta):
-            chunks.append(event.content)
-        elif isinstance(event, StreamDone):
-            break
-    return strip_code_fences("".join(chunks))
+    client = Anthropic(api_key=EMERGENT_LLM_KEY)
+    message = client.messages.create(
+        model=MODEL_NAME,
+        max_tokens=4096,
+        system=SYSTEM_PROMPT,
+        messages=[
+            {"role": "user", "content": instruction}
+        ]
+    )
+    return strip_code_fences(message.content[0].text)
 
 
 def _limit_resources():

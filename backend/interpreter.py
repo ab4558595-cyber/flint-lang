@@ -2,15 +2,8 @@
 import os
 import re
 import time
+from anthropic import Anthropic
 
-from emergentintegrations.llm.chat import (
-    LlmChat,
-    UserMessage,
-    TextDelta,
-    StreamDone,
-)
-
-MODEL_PROVIDER = "anthropic"
 MODEL_NAME = "claude-sonnet-4-5-20250929"
 
 PYTHON_SYSTEM_PROMPT = """You are the Flint Interpreter - the engine behind Flint, a programming language whose source code is written in plain, natural English.
@@ -99,19 +92,17 @@ async def generate_code(instruction: str, language: str = "python") -> str:
     else:
         system_prompt = PYTHON_SYSTEM_PROMPT
 
-    chat = LlmChat(
-        api_key=api_key,
-        session_id=f"flint-{int(time.time() * 1000)}",
-        system_message=system_prompt,
-    ).with_model(MODEL_PROVIDER, MODEL_NAME)
-
-    chunks = []
-    async for event in chat.stream_message(UserMessage(text=instruction)):
-        if isinstance(event, TextDelta):
-            chunks.append(event.content)
-        elif isinstance(event, StreamDone):
-            break
-    return strip_code_fences("".join(chunks))
+    client = Anthropic(api_key=api_key)
+    message = client.messages.create(
+        model=MODEL_NAME,
+        max_tokens=4096,
+        system=system_prompt,
+        messages=[
+            {"role": "user", "content": instruction}
+        ]
+    )
+    
+    return strip_code_fences(message.content[0].text)
 
 
 # Backwards-compatible alias

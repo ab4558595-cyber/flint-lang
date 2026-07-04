@@ -1,0 +1,111 @@
+╔════════════════════════════════════════════════════════════════════════════╗
+║                    FLINT APP DEPLOYMENT - NEXT STEPS                        ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+✅ COMPLETED:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ✓ Frontend built and deployed to Netlify
+  ✓ Live URL: https://nive-flint-interpreter.netlify.app
+  ✓ Anthropic LLM integration configured
+  ✓ Emergent server disconnected
+
+  
+⏳ REMAINING STEPS (Backend Deployment):
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  📌 STEP 1: Push Code to GitHub
+     $ git add .
+     $ git commit -m "Add deployment configuration"
+     $ git push origin main
+
+  📌 STEP 2: Deploy Backend to Render
+     1. Go to: https://render.com
+     2. Click "New +" → "Web Service"
+     3. Connect your GitHub repository
+     4. Fill form:
+        - Name: flint-backend
+        - Environment: Python 3
+        - Build Command: cd backend && pip install -r requirements.txt
+        - Start Command: cd backend && uvicorn server:app --host 0.0.0.0 --port 8000
+     5. Set Environment Variables:
+        MONGO_URL=<your_mongodb_uri>
+        DB_NAME=test_database
+        JWT_SECRET=flint-super-secret-change-in-prod-8f3a9c2e
+        EMERGENT_LLM_KEY=sk-emergent-8858bB28971D921E0E
+        CORS_ORIGINS=https://nive-flint-interpreter.netlify.app
+     6. Click "Create Web Service"
+     7. Wait 2-5 minutes for deployment
+     8. Copy your backend URL (e.g., https://flint-backend.onrender.com)
+
+  📌 STEP 3: Connect Frontend to Backend
+     1. Edit: /app/frontend/.env.production
+     2. Set: REACT_APP_BACKEND_URL=<your-render-backend-url>
+     3. Run:
+        $ cd /app/frontend
+        $ npm run build
+        $ netlify deploy --prod
+
+  📌 STEP 4: Test the Application
+     1. Visit: https://nive-flint-interpreter.netlify.app
+     2. Try to register a new account
+     3. Try to generate and run a Flint program
+     4. Check browser console for errors
+
+
+📋 IMPORTANT ENVIRONMENT VARIABLES:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Backend (Render Dashboard):
+  ├─ MONGO_URL: Your MongoDB connection string
+  ├─ DB_NAME: test_database
+  ├─ JWT_SECRET: flint-super-secret-change-in-prod-8f3a9c2e
+  ├─ EMERGENT_LLM_KEY: sk-emergent-8858bB28971D921E0E
+  └─ CORS_ORIGINS: https://nive-flint-interpreter.netlify.app
+
+  Frontend (.env.production):
+  └─ REACT_APP_BACKEND_URL: https://your-render-backend-url.onrender.com
+
+
+🔗 USEFUL LINKS:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Frontend (Live):     https://nive-flint-interpreter.netlify.app
+  Netlify Dashboard:   https://app.netlify.com/projects/nive-flint-interpreter
+  Render Dashboard:    https://dashboard.render.com
+  MongoDB Atlas:       https://cloud.mongodb.com
+
+
+💡 TIPS:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  • Use MongoDB Atlas free tier for testing
+  • Render has a free tier (may sleep if inactive)
+  • Check Render logs if backend doesn't start
+  • Make sure CORS_ORIGINS matches your frontend URL exactly
+  • Test API health: GET /api/ should return {"message": "Flint API online"}
+
+
+❓ TROUBLESHOOTING:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  If registration fails:
+  → Check backend logs on Render
+  → Verify MongoDB connection string
+  → Check CORS_ORIGINS setting
+
+  If API calls fail:
+  → Check browser console for CORS errors
+  → Verify REACT_APP_BACKEND_URL is correct
+  → Check that backend URL is accessible
+
+  If code generation fails:
+  → Verify EMERGENT_LLM_KEY is set correctly
+  → Check Anthropic API status
+  → Review Render logs for errors
+
+
+═══════════════════════════════════════════════════════════════════════════════
+
+Read full documentation in: /app/DEPLOYMENT_COMPLETE.md
+
