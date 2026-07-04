@@ -86,6 +86,7 @@ import {
   PanelLeft,
   MoreVertical,
   Eraser,
+  Monitor,
   CheckCircle2,
   XCircle,
   Pencil,
@@ -98,6 +99,30 @@ const PLACEHOLDER = `Describe what you want in plain English. For example:
 Add up all the even numbers between 1 and 100 and print the total.
 
 Then press Run (or Ctrl/Cmd + Enter).`;
+
+const LANG_LABEL = { python: "Python", javascript: "JavaScript", web: "Web App" };
+const LANG_BADGE = { python: "python", javascript: "javascript", web: "html" };
+
+function escapeHtmlDoc(s) {
+  return (s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+// Build the document rendered inside the live-preview iframe for ANY language.
+function buildPreviewDoc(language, generatedCode, result) {
+  if (language === "web") {
+    return generatedCode || "";
+  }
+  const out = result?.stdout || "";
+  const trimmed = out.trim();
+  const looksHtml = /^<(?:!doctype|html|svg|div|section|main|body|header|footer|nav|article|h[1-6]|table|ul|ol|p|canvas|style|script|span|button|form|img)/i.test(
+    trimmed
+  );
+  if (looksHtml) return trimmed;
+  const body = out
+    ? escapeHtmlDoc(out)
+    : '<span class="flint-empty">(no visual output — this program printed nothing)</span>';
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#ffffff;color:#0b0f14;margin:0;padding:20px;white-space:pre-wrap;word-break:break-word;line-height:1.6;font-size:13px}.flint-empty{color:#94a3b8}</style></head><body>${body}</body></html>`;
+}
 
 function StatusPill({ running, result }) {
   if (running) {
@@ -157,6 +182,12 @@ export default function Workspace() {
 
   const textareaRef = useRef(null);
 
+  const onLanguageChange = (val) => {
+    setLanguage(val);
+    if (val === "web") setConsoleTab("preview");
+    else if (consoleTab === "preview") setConsoleTab("output");
+  };
+
   // ---------------- data loading ----------------
   const loadPrograms = useCallback(async () => {
     try {
@@ -185,7 +216,7 @@ export default function Workspace() {
       const { data } = await runApi.run(source, language);
       setGeneratedCode(data.generated_code || "");
       setResult(data);
-      setConsoleTab(data.success ? "output" : (data.stderr ? "errors" : "output"));
+      setConsoleTab(language === "web" ? "preview" : data.success ? "output" : data.stderr ? "errors" : "output");
       if (!data.success && data.stderr) {
         // keep silent; console shows the error
       }
@@ -277,7 +308,7 @@ export default function Workspace() {
             }
           : null
       );
-      setConsoleTab(data.last_success === false ? "errors" : "output");
+      setConsoleTab(data.language === "web" ? "preview" : data.last_success === false ? "errors" : "output");
       setMobileSidebarOpen(false);
     } catch (e) {
       toast.error(apiErrorMessage(e, "Could not open program"));
@@ -347,18 +378,33 @@ export default function Workspace() {
 
   const exportProgram = () => {
     const safe = (title || "flint-program").replace(/[^a-z0-9-_ ]/gi, "").trim().replace(/\s+/g, "-") || "flint-program";
-    const content =
-      `# Flint program: ${title}\n\n## English source\n${source || "(empty)"}\n\n## Generated Python\n${generatedCode || "(not generated yet)"}\n\n## Output\n${result?.stdout || result?.stderr || "(no output)"}\n`;
-    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    let content;
+    let filename;
+    let type = "text/plain;charset=utf-8";
+    if (generatedCode && language === "web") {
+      content = generatedCode;
+      filename = `${safe}.html`;
+      type = "text/html;charset=utf-8";
+    } else if (generatedCode && language === "javascript") {
+      content = generatedCode;
+      filename = `${safe}.js`;
+    } else if (generatedCode && language === "python") {
+      content = generatedCode;
+      filename = `${safe}.py`;
+    } else {
+      content = `# Flint program: ${title}\n\n## English source\n${source || "(empty)"}\n\n## Generated code\n${generatedCode || "(not generated yet)"}\n\n## Output\n${result?.stdout || result?.stderr || "(no output)"}\n`;
+      filename = `${safe}.flint.txt`;
+    }
+    const blob = new Blob([content], { type });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${safe}.flint.txt`;
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    toast.success("Exported program");
+    toast.success(`Exported ${filename}`);
   };
 
   const copyText = async (text, label) => {
@@ -516,13 +562,14 @@ export default function Workspace() {
           <FileCode2 className="h-3.5 w-3.5 text-primary" /> {(title || "untitled").toLowerCase().replace(/\s+/g, "-")}.flint
         </div>
         <div className="flex items-center gap-3">
-          <Select value={language} onValueChange={setLanguage}>
+          <Select value={language} onValueChange={onLanguageChange}>
             <SelectTrigger className="h-7 w-[128px] bg-secondary/50 border-border text-xs" data-testid="language-select">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="python" data-testid="language-option-python">Python</SelectItem>
               <SelectItem value="javascript" data-testid="language-option-javascript">JavaScript</SelectItem>
+              <SelectItem value="web" data-testid="language-option-web">Web App</SelectItem>
             </SelectContent>
           </Select>
           <span className="text-[11px] text-muted-foreground/70 font-mono">{source.length} chars</span>
@@ -555,6 +602,7 @@ export default function Workspace() {
         <Tabs value={consoleTab} onValueChange={setConsoleTab}>
           <TabsList className="h-8 bg-secondary/40">
             <TabsTrigger value="output" className="text-xs gap-1.5" data-testid="console-tab-output"><Terminal className="h-3.5 w-3.5" /> Output</TabsTrigger>
+            <TabsTrigger value="preview" className="text-xs gap-1.5" data-testid="console-tab-preview"><Monitor className="h-3.5 w-3.5" /> Preview</TabsTrigger>
             <TabsTrigger value="errors" className="text-xs gap-1.5" data-testid="console-tab-errors">
               <XCircle className="h-3.5 w-3.5" /> Errors
               {result && result.stderr ? <span className="ml-1 h-1.5 w-1.5 rounded-full bg-[#fb7185]" /> : null}
@@ -586,38 +634,56 @@ export default function Workspace() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto flint-scroll p-4 font-mono text-[12.5px] leading-[1.6]" data-testid="console-lines">
-        {running ? (
-          <div className="text-[#60a5fa] flex items-center gap-2">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            <span>Interpreting English and executing<span className="animate-blink">_</span></span>
-          </div>
-        ) : !result ? (
-          <div className="text-muted-foreground/60">
-            <span className="text-[#34d399]">flint &gt;</span> awaiting your command. Write an instruction and press Run.
-          </div>
-        ) : consoleTab === "errors" ? (
-          result.stderr ? (
-            <pre className="m-0 whitespace-pre-wrap text-[#fb7185]">{result.stderr}</pre>
+      {consoleTab === "preview" ? (
+        <div className="flex-1 min-h-0 bg-white" data-testid="app-preview">
+          {(language === "web" ? !!generatedCode : result && (result.stdout || result.success)) ? (
+            <iframe
+              title="App preview"
+              data-testid="app-preview-iframe"
+              sandbox="allow-scripts allow-modals allow-popups allow-forms"
+              className="w-full h-full border-0 block bg-white"
+              srcDoc={buildPreviewDoc(language, generatedCode, result)}
+            />
           ) : (
-            <div className="text-[#34d399] flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5" /> No errors. Clean run.</div>
-          )
-        ) : (
-          <div>
-            <div className="text-[rgba(169,182,199,0.75)] mb-2">
-              <span className="text-[#34d399]">flint &gt;</span> run{result.execution_time_ms ? ` · finished in ${result.execution_time_ms}ms` : ""}
+            <div className="p-4 font-mono text-[12.5px] text-[#57657a]">
+              {running ? "Building preview…" : "Run a program to see the live preview here."}
             </div>
-            {result.stdout ? (
-              <pre className="m-0 whitespace-pre-wrap text-[rgba(230,237,246,0.92)]">{result.stdout}</pre>
-            ) : result.success ? (
-              <span className="text-muted-foreground/70">(program ran successfully but printed nothing)</span>
+          )}
+        </div>
+      ) : (
+        <div className="flex-1 overflow-auto flint-scroll p-4 font-mono text-[12.5px] leading-[1.6]" data-testid="console-lines">
+          {running ? (
+            <div className="text-[#60a5fa] flex items-center gap-2">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <span>Interpreting English and executing<span className="animate-blink">_</span></span>
+            </div>
+          ) : !result ? (
+            <div className="text-muted-foreground/60">
+              <span className="text-[#34d399]">flint &gt;</span> awaiting your command. Write an instruction and press Run.
+            </div>
+          ) : consoleTab === "errors" ? (
+            result.stderr ? (
+              <pre className="m-0 whitespace-pre-wrap text-[#fb7185]">{result.stderr}</pre>
             ) : (
-              <span className="text-[#fb7185]">Program exited with an error. Check the Errors tab.</span>
-            )}
-            {result.truncated && <div className="mt-2 text-[#fbbf24]">[output truncated]</div>}
-          </div>
-        )}
-      </div>
+              <div className="text-[#34d399] flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5" /> No errors. Clean run.</div>
+            )
+          ) : (
+            <div>
+              <div className="text-[rgba(169,182,199,0.75)] mb-2">
+                <span className="text-[#34d399]">flint &gt;</span> run{result.execution_time_ms ? ` · finished in ${result.execution_time_ms}ms` : ""}
+              </div>
+              {result.stdout ? (
+                <pre className="m-0 whitespace-pre-wrap text-[rgba(230,237,246,0.92)]">{result.stdout}</pre>
+              ) : result.success ? (
+                <span className="text-muted-foreground/70">(program ran successfully but printed nothing)</span>
+              ) : (
+                <span className="text-[#fb7185]">Program exited with an error. Check the Errors tab.</span>
+              )}
+              {result.truncated && <div className="mt-2 text-[#fbbf24]">[output truncated]</div>}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 
@@ -626,7 +692,7 @@ export default function Workspace() {
       <div className="flex items-center justify-between px-4 h-10 border-b border-[rgba(36,52,71,0.7)] shrink-0">
         <span className="text-xs font-medium flex items-center gap-2"><Code2 className="h-4 w-4 text-primary" /> Generated code</span>
         <div className="flex items-center gap-1">
-          <Badge variant="outline" className="text-[10px] font-mono">{language === "javascript" ? "javascript" : "python"}</Badge>
+          <Badge variant="outline" className="text-[10px] font-mono">{LANG_BADGE[language] || "python"}</Badge>
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => copyText(generatedCode, "Code")} data-testid="copy-generated-code">
             <Copy className="h-3.5 w-3.5" />
           </Button>

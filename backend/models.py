@@ -54,6 +54,7 @@ class RunResponse(BaseModel):
     execution_time_ms: int
     truncated: bool = False
     language: str = "python"
+    preview_html: str = ""
 
 
 # ---------- Programs ----------

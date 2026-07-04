@@ -172,6 +172,60 @@ class FlintAPITester:
         self.log("TEST SUITE: CORE INTERPRETER")
         self.log("=" * 60)
         
+        # Test 0: NEW FEATURE - Web App mode
+        self.log("NEW FEATURE TEST: Web App mode (language='web')...")
+        self.log("⚠ NOTE: Web generation can take 15-30 seconds, waiting generously...")
+        success, resp = self.test(
+            "NEW: Web App mode generates HTML",
+            "POST",
+            "run",
+            200,
+            data={"instruction": "Build a simple hello world web page with a heading", "language": "web"},
+            auth=True
+        )
+        if success and resp:
+            data = resp.json()
+            generated_code = data.get("generated_code", "")
+            preview_html = data.get("preview_html", "")
+            language = data.get("language", "")
+            stdout = data.get("stdout", "")
+            self.log(f"Language field: {language}")
+            self.log(f"Generated code length: {len(generated_code)}")
+            self.log(f"Preview HTML length: {len(preview_html)}")
+            self.log(f"Success: {data.get('success')}")
+            self.log(f"Stdout: {stdout[:100]}")
+            
+            # Verify web mode behavior
+            checks_passed = 0
+            if language == "web":
+                self.log("✓ Language field is 'web'")
+                checks_passed += 1
+            else:
+                self.log(f"❌ Expected language='web', got '{language}'")
+            
+            if "<" in generated_code and ("html" in generated_code.lower() or "<!doctype" in generated_code.lower()):
+                self.log("✓ Generated code contains HTML")
+                checks_passed += 1
+            else:
+                self.log("❌ Generated code does not look like HTML")
+            
+            if preview_html == generated_code:
+                self.log("✓ preview_html equals generated_code")
+                checks_passed += 1
+            else:
+                self.log(f"❌ preview_html != generated_code (lengths: {len(preview_html)} vs {len(generated_code)})")
+            
+            if data.get('success'):
+                self.log("✓ success=true")
+                checks_passed += 1
+            else:
+                self.log("❌ Expected success=true")
+            
+            if checks_passed == 4:
+                self.log("✅ WEB APP MODE TEST PASSED (4/4 checks)")
+            else:
+                self.log(f"⚠ WEB APP MODE TEST PARTIAL ({checks_passed}/4 checks passed)")
+        
         # Test 1: REGRESSION BUG #1 - Math - sum of first 10 primes (MUST return stdout)
         self.log("REGRESSION TEST #1: sum of first 10 primes (stdout must contain 129)...")
         success, resp = self.test(

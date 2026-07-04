@@ -53,8 +53,25 @@ PROGRAM REQUIREMENTS:
 - If the instruction is ambiguous, make a reasonable assumption and still produce useful printed output.
 """
 
+WEB_SYSTEM_PROMPT = """You are the Flint Interpreter - the engine behind Flint, a programming language whose source code is written in plain, natural English.
+
+Your task: read the user's English instruction and produce a single, complete, self-contained HTML5 document that implements the described app / website / visual and works standalone in a browser preview.
+
+OUTPUT FORMAT (critical):
+- Output ONLY raw HTML. The response MUST start with <!DOCTYPE html> and be a complete document.
+- Do NOT wrap it in markdown code fences (no triple backticks).
+- Do NOT include any prose, explanation, or commentary before or after the HTML.
+
+REQUIREMENTS:
+- Inline ALL CSS inside a <style> tag and ALL JavaScript inside a <script> tag. Use only vanilla HTML/CSS/JavaScript - no build tools, no frameworks that require npm, no imports.
+- You MAY use CSS and JS freely to make it interactive, animated and visually polished. Make it responsive and attractive.
+- Do NOT use localStorage, sessionStorage, cookies, network requests (fetch/XHR), or service workers - the preview runs in a restricted sandbox and these will throw. Keep all state in memory (JS variables).
+- The document must render something visible immediately when loaded.
+- If the instruction is ambiguous, make a reasonable, useful assumption and still produce a working, good-looking app.
+"""
+
 _FENCE_RE = re.compile(
-    r"^\s*```(?:python|py|javascript|js|node)?\s*\n(.*?)\n\s*```\s*$", re.DOTALL
+    r"^\s*```(?:python|py|javascript|js|node|html|xml)?\s*\n(.*?)\n\s*```\s*$", re.DOTALL
 )
 
 
@@ -74,9 +91,13 @@ async def generate_code(instruction: str, language: str = "python") -> str:
     if not api_key:
         raise RuntimeError("EMERGENT_LLM_KEY is not configured")
 
-    system_prompt = (
-        JS_SYSTEM_PROMPT if (language or "python").lower() == "javascript" else PYTHON_SYSTEM_PROMPT
-    )
+    lang = (language or "python").lower()
+    if lang == "javascript":
+        system_prompt = JS_SYSTEM_PROMPT
+    elif lang == "web":
+        system_prompt = WEB_SYSTEM_PROMPT
+    else:
+        system_prompt = PYTHON_SYSTEM_PROMPT
 
     chat = LlmChat(
         api_key=api_key,

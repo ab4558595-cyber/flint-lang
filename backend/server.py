@@ -121,19 +121,23 @@ async def me(current=Depends(get_current_user)):
 # --------------------------------------------------------------------------
 @api.post("/run", response_model=RunResponse)
 async def run_flint(payload: RunRequest, current=Depends(get_current_user)):
+    import time as _t
+
     instruction = payload.instruction.strip()
     if not instruction:
         raise HTTPException(status_code=400, detail="Please enter an instruction to run")
 
     language = (payload.language or "python").lower()
-    if language not in ("python", "javascript"):
+    if language not in ("python", "javascript", "web"):
         language = "python"
 
+    start = _t.time()
     try:
         code = await generate_code(instruction, language)
     except Exception as e:  # noqa: BLE001
         logger.exception("Code generation failed")
         raise HTTPException(status_code=502, detail=f"The Flint interpreter could not process that: {e}")
+    gen_ms = int((_t.time() - start) * 1000)
 
     if not code.strip():
         return {
@@ -141,9 +145,24 @@ async def run_flint(payload: RunRequest, current=Depends(get_current_user)):
             "stdout": "",
             "stderr": "The interpreter did not produce any runnable code. Try rephrasing your instruction.",
             "success": False,
-            "execution_time_ms": 0,
+            "execution_time_ms": gen_ms,
             "truncated": False,
             "language": language,
+            "preview_html": "",
+        }
+
+    # Web mode: the generated HTML *is* the runnable app; it is rendered
+    # client-side in a sandboxed iframe, so no server-side execution needed.
+    if language == "web":
+        return {
+            "generated_code": code,
+            "stdout": "App rendered in the Preview tab.",
+            "stderr": "",
+            "success": True,
+            "execution_time_ms": gen_ms,
+            "truncated": False,
+            "language": "web",
+            "preview_html": code,
         }
 
     result = run_code(code, language)
@@ -155,6 +174,7 @@ async def run_flint(payload: RunRequest, current=Depends(get_current_user)):
         "execution_time_ms": result["execution_time_ms"],
         "truncated": result["truncated"],
         "language": language,
+        "preview_html": "",
     }
 
 
