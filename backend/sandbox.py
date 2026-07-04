@@ -1,0 +1,165 @@
+"""Hardened sandbox for executing AI-generated Python.
+
+Strategy: run the code in an isolated subprocess (python -I -B) with:
+  * a Python audit hook that blocks network access, process spawning, and
+    file writes outside the sandbox directory
+  * OS resource limits (CPU time, output file size)
+  * a wall-clock timeout to stop infinite loops
+  * captured + size-capped stdout / stderr
+  * clean tracebacks that reference only the user's program
+"""
+import os
+import sys
+import time
+import tempfile
+import subprocess
+
+try:
+    import resource  # Linux only
+except Exception:  # pragma: no cover
+    resource = None
+
+MAX_OUTPUT = 20000
+MAX_STDERR = 6000
+DEFAULT_TIMEOUT = 12
+
+RUNNER_SRC = r'''
+import sys, os, traceback
+
+_SANDBOX_DIR = os.path.abspath(sys.argv[1])
+_PROGRAM = sys.argv[2]
+
+_BLOCKED_PREFIXES = (
+    "os.exec", "os.spawn", "os.posix_spawn",
+    "urllib.", "socket.", "ftplib.", "smtplib.", "ctypes.", "winreg.",
+)
+_BLOCKED_EVENTS = {
+    "subprocess.Popen", "os.system", "os.fork", "os.forkpty",
+    "http.client.connect",
+}
+
+
+def _audit(event, args):
+    if event in _BLOCKED_EVENTS:
+        raise PermissionError("Flint sandbox blocked a disallowed operation: %s" % event)
+    for p in _BLOCKED_PREFIXES:
+        if event.startswith(p):
+            raise PermissionError("Flint sandbox blocked a disallowed operation: %s" % event)
+    if event == "open":
+        path = args[0]
+        mode = args[1] if len(args) > 1 else None
+        flags = args[2] if len(args) > 2 else None
+        is_write = False
+        if mode and any(c in str(mode) for c in ("w", "a", "x", "+")):
+            is_write = True
+        if isinstance(flags, int):
+            wr = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_APPEND | os.O_TRUNC
+            if flags & wr:
+                is_write = True
+        if is_write:
+            try:
+                ap = os.path.abspath(str(path))
+            except Exception:
+                ap = str(path)
+            if not ap.startswith(_SANDBOX_DIR):
+                raise PermissionError(
+                    "Flint sandbox: writing files outside the sandbox is disabled"
+                )
+
+
+sys.addaudithook(_audit)
+
+with open(_PROGRAM, "r") as _f:
+    _code = _f.read()
+
+_g = {"__name__": "__main__", "__file__": "flint_program.py", "__builtins__": __builtins__}
+try:
+    exec(compile(_code, "flint_program.py", "exec"), _g)
+except SystemExit:
+    pass
+except BaseException:
+    et, ev, tb = sys.exc_info()
+    frames = [fr for fr in traceback.extract_tb(tb) if fr.filename == "flint_program.py"]
+    parts = ["Traceback (most recent call last):\n"]
+    if frames:
+        parts += traceback.format_list(frames)
+    parts += traceback.format_exception_only(et, ev)
+    sys.stderr.write("".join(parts))
+    sys.exit(1)
+'''
+
+
+def _apply_limits():  # runs in the child process before exec
+    if resource is None:
+        return
+    try:
+        resource.setrlimit(resource.RLIMIT_CPU, (10, 12))
+    except Exception:
+        pass
+    try:
+        resource.setrlimit(resource.RLIMIT_FSIZE, (10 * 1024 * 1024, 10 * 1024 * 1024))
+    except Exception:
+        pass
+    try:
+        # prevent fork bombs at the OS level as a backstop
+        resource.setrlimit(resource.RLIMIT_NPROC, (64, 64))
+    except Exception:
+        pass
+
+
+def run_user_code(code: str, timeout: int = DEFAULT_TIMEOUT) -> dict:
+    with tempfile.TemporaryDirectory(prefix="flint_") as d:
+        program_path = os.path.join(d, "flint_program.py")
+        runner_path = os.path.join(d, "_runner.py")
+        with open(program_path, "w") as f:
+            f.write(code)
+        with open(runner_path, "w") as f:
+            f.write(RUNNER_SRC)
+
+        child_env = {
+            "PATH": "/usr/bin:/bin",
+            "HOME": d,
+            "TMPDIR": d,
+            "LC_ALL": "C.UTF-8",
+            "LANG": "C.UTF-8",
+        }
+
+        start = time.time()
+        try:
+            proc = subprocess.run(
+                [sys.executable, "-I", "-B", runner_path, d, program_path],
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+                cwd=d,
+                env=child_env,
+                preexec_fn=_apply_limits if resource is not None else None,
+            )
+            elapsed = int((time.time() - start) * 1000)
+            out = proc.stdout or ""
+            err = proc.stderr or ""
+            truncated = len(out) > MAX_OUTPUT
+            out = out[:MAX_OUTPUT]
+            if truncated:
+                out += "\n... [output truncated]"
+            return {
+                "success": proc.returncode == 0,
+                "stdout": out,
+                "stderr": err[:MAX_STDERR],
+                "execution_time_ms": elapsed,
+                "truncated": truncated,
+                "exit_code": proc.returncode,
+            }
+        except subprocess.TimeoutExpired:
+            elapsed = int((time.time() - start) * 1000)
+            return {
+                "success": False,
+                "stdout": "",
+                "stderr": (
+                    "Execution timed out after %ds. "
+                    "Your program may contain an infinite loop or be too slow." % timeout
+                ),
+                "execution_time_ms": elapsed,
+                "truncated": False,
+                "exit_code": None,
+            }

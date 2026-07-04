@@ -1,34 +1,26 @@
 [
   {
-    "content": "Phase 1: Add EMERGENT_LLM_KEY to backend .env",
-    "status": "completed"
-  },
-  {
-    "content": "Phase 1: Create test_core.py POC (Claude English->Python + safe sandbox exec)",
-    "status": "completed"
-  },
-  {
-    "content": "Phase 1: Run POC and fix until all test cases PASS",
+    "content": "Phase 1: Core POC (Claude English->Python + safe sandbox exec)",
     "status": "completed"
   },
   {
     "content": "Phase 2: Get design guidelines from design_agent",
-    "status": "in_progress"
+    "status": "completed"
   },
   {
     "content": "Phase 2: Build hardened sandbox module (audit hooks: block network/process/file writes)",
-    "status": "pending"
+    "status": "completed"
   },
   {
     "content": "Phase 2: Build backend (auth JWT, /api/run interpreter, programs CRUD, examples, billing sim, sharing)",
-    "status": "pending"
+    "status": "completed"
   },
   {
     "content": "Phase 2: Build frontend (dark IDE, landing, auth, editor+console, history, pricing, share/export)",
-    "status": "pending"
+    "status": "completed"
   },
   {
     "content": "Phase 2: End-to-end testing via testing_agent_v3 and fix all bugs",
-    "status": "pending"
+    "status": "in_progress"
   }
 ]
